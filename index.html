@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Georreferenciador - Carga y Visualiza Ubicaciones</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <!-- Bootstrap CSS para estilos -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+        }
+
+        .container-fluid {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .content-wrapper {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 350px;
+            background: white;
+            border-right: 1px solid #ddd;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            box-shadow: 2px 0 8px rgba(0,0,0,0.05);
+        }
+
+        .sidebar-section {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .sidebar-section h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .form-group input[type="file"] {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            border: 2px dashed #667eea;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .form-group input[type="file"]:hover {
+            background-color: #f9f7ff;
+            border-color: #764ba2;
+        }
+
+        .btn-upload {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-upload:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-upload:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-clear {
+            width: 100%;
+            background-color: #ff6b6b;
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: all 0.3s;
+        }
+
+        .btn-clear:hover {
+            background-color: #ff5252;
+            transform: translateY(-2px);
+        }
+
+        .locations-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .location-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+            border-left: 4px solid transparent;
+        }
+
+        .location-item:hover {
+            background-color: #f9f7ff;
+            border-left-color: #667eea;
+        }
+
+        .location-item.active {
+            background-color: #f0ebff;
+            border-left-color: #667eea;
+        }
+
+        .location-item-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 4px;
+        }
+
+        .location-item-coords {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .map-container {
+            flex: 1;
+            position: relative;
+            background-color: #e0e0e0;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+        .stats-box {
+            background-color: #f9f7ff;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .stats-box p {
+            margin-bottom: 0;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .stats-box .number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .alert-message {
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .alert-message.show {
+            display: block;
+        }
+
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert-info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .popup-content {
+            font-size: 13px;
+        }
+
+        .popup-content strong {
+            display: block;
+            margin-bottom: 5px;
+            color: #667eea;
+        }
+
+        .leaflet-popup-content-wrapper {
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 100%;
+                max-height: 40%;
+            }
+
+            .content-wrapper {
+                flex-direction: column;
+            }
+
+            .map-container {
+                min-height: 60%;
+            }
+        }
+
+        .loading-spinner {
+            display: none;
+            position: relative;
+            width: 20px;
+            height: 20px;
+            margin: 0 auto;
+        }
+
+        .loading-spinner.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <!-- Header -->
+        <div class="header">
+            <h1>📍 Georreferenciador</h1>
+            <p style="margin: 0; opacity: 0.9;">Carga un Excel con ubicaciones y visualízalas en el mapa</p>
+        </div>
+
+        <!-- Content -->
+        <div class="content-wrapper">
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <!-- Upload Section -->
+                <div class="sidebar-section">
+                    <h3>📥 Cargar Datos</h3>
+
+                    <div class="alert-message" id="alertMessage"></div>
+
+                    <div class="form-group">
+                        <label for="excelFile">Selecciona archivo Excel (.xlsx, .xls, .csv)</label>
+                        <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" />
+                    </div>
+
+                    <button class="btn-upload" id="uploadBtn" disabled>
+                        <span id="btnText">Subir archivo</span>
+                        <div class="loading-spinner" id="loadingSpinner">
+                            <div class="spinner"></div>
+                        </div>
+                    </button>
+
+                    <button class="btn-clear" id="clearBtn" style="display: none;">Limpiar Mapa</button>
+                </div>
+
+                <!-- Stats Section -->
+                <div class="sidebar-section" id="statsSection" style="display: none;">
+                    <h3>📊 Estadísticas</h3>
+                    <div class="stats-box">
+                        <p>Total de ubicaciones</p>
+                        <div class="number" id="totalCount">0</div>
+                    </div>
+                </div>
+
+                <!-- Locations List Section -->
+                <div class="sidebar-section" id="locationsSection" style="display: none;">
+                    <h3>📍 Ubicaciones Cargadas</h3>
+                    <div class="locations-list" id="locationsList"></div>
+                </div>
+
+                <!-- Help Section -->
+                <div class="sidebar-section" style="background-color: #f9f7ff; flex-shrink: 0;">
+                    <h3>💡 Formato del Excel</h3>
+                    <p style="font-size: 13px; color: #666; margin: 0;">
+                        Tu archivo debe tener <strong>exactamente 2 columnas</strong>:
+                    </p>
+                    <ul style="font-size: 13px; color: #666; margin-top: 10px; padding-left: 20px;">
+                        <li><strong>Columna 1:</strong> Descripción (nombre del lugar)</li>
+                        <li><strong>Columna 2:</strong> Coordenadas (latitud,longitud)</li>
+                    </ul>
+                    <p style="font-size: 12px; color: #999; margin-top: 10px; margin-bottom: 0;">
+                        <strong>Ejemplo:</strong><br>
+                        40.7128,-74.0060
+                    </p>
+                </div>
+            </div>
+
+            <!-- Map -->
+            <div class="map-container">
+                <div id="map"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- SheetJS para leer Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <script src="app.js"></script>
+</body>
+</html>
